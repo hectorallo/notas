@@ -408,7 +408,7 @@ function vCirc(c){
  if(!catArr().length)return '<div class=card>No hay catálogo de circuitos.</div>';
  if(!usaCirc(c))return '<div class=card><b>Circuitos</b><p class=muted>Este curso no tiene circuitos cargados.</p></div>';
  const cats=catArr();let h=`<div class=card><div class=row style="justify-content:space-between;margin-bottom:6px"><b>Circuitos</b><span class=muted>click en X para marcar/desmarcar.</span></div>${edit?`<div class=row><button class=ghost onclick="intercambiar25y26()">🔁 Intercambiar 25↔26 (MEA)</button></div>`:''}</div>`;
- h+='<div class="card wrap"><table><thead><tr><th>Alumno</th>';cats.forEach(x=>h+=`<th title="${esc(x.nombre)}"><div class=rot>${x.nro} — ${esc(x.nombre)}</div></th>`);h+='<th>Hechos</th></tr></thead><tbody>';
+ h+='<div class="card wrap"><table><thead><tr><th>Alumno</th>';cats.forEach(x=>h+=`<th title="${esc(x.nombre)}" ${circOculto(c,'c'+String(x.nro).padStart(2,'0'))?'style="opacity:.55"':''}><div class=rot>${x.nro} — ${esc(x.nombre)}</div>${ojoBtn(circOculto(c,'c'+String(x.nro).padStart(2,'0')),"tgOcultoCirc('c"+String(x.nro).padStart(2,'0')+"')")}</th>`);h+='<th>Hechos</th></tr></thead><tbody>';
  (c.alumnos||[]).forEach(s=>{const he=new Set(circHechos(c,s.id));h+=`<tr><td>${esc(s.nombre)}</td>`;cats.forEach(x=>{const id='c'+String(x.nro).padStart(2,'0');const v=he.has(id);h+=`<td><button class="cell ${v?'X':''}" onclick="tgC('${s.id}','${id}')">${v?'X':'·'}</button></td>`});h+=`<td><b>${he.size}</b>/${cats.length}</td></tr>`});
  h+='</tbody></table></div>';h+=`<div class=card><b>Leyenda</b><div class=legend>${cats.map(x=>`<div><b>${x.nro}</b> — ${esc(x.nombre)}</div>`).join('')}</div></div>`;return h;
 }
@@ -455,6 +455,14 @@ function noEntregoLaminaCount(c,id,eid){return Number(((c.noEntregoLaminas||{})[
 function noEntregoLaminaCell(c,id,e){const n=noEntregoLaminaCount(c,id,e.id);return `<td class="grp"><span class="fot" data-eid="${esc(e.id)}" onclick="noEntregoLaminaSumar('${id}',this.dataset.eid,1)" oncontextmenu="noEntregoLaminaSumar('${id}',this.dataset.eid,-1);return false" title="Clic: suma 1. Clic derecho: resta 1">${n||'X'}</span></td>`}
 function noEntregoLaminaSumar(id,eid,delta){if(!edit){toast('Activá edición');return}pushH();const c=C();c.noEntregoLaminas=c.noEntregoLaminas||{};c.noEntregoLaminas[id]=c.noEntregoLaminas[id]||{};const actual=noEntregoLaminaCount(c,id,eid),nuevo=Math.max(0,actual+delta);if(nuevo===0)delete c.noEntregoLaminas[id][eid];else c.noEntregoLaminas[id][eid]=nuevo;save();render()}
 function laminaNotaLabel(e,n){return e.tema+(e.tipo?' · '+e.tipo:'')+' · Nota '+n}
+// Ocultar a los padres temas / circuitos que todavía no se dieron
+function temaOculto(c,mid,t){return((c&&c.temasOcultos)||[]).includes((mid||'')+'|'+t)}
+function circOculto(c,id){return((c&&c.circOcultos)||[]).includes(id)}
+function ojoBtn(oculto,js){return edit?`<button class="ghost mini" style="padding:1px 5px" onclick="${js};return false" title="${oculto?'Oculto para los padres: tocá para mostrar':'Visible para los padres: tocá para ocultar'}">${oculto?'🙈':'👁'}</button>`:(oculto?'<span title="Oculto para los padres">🙈</span>':'')}
+function ojoTema(c,t){const mid=c.materias&&c.materias.length?matSel(c).id:'';return ojoBtn(temaOculto(c,mid,t),`tgOcultoTema('${esc(mid)}',this.closest('th').dataset.t)`)}
+function tgOcultoTema(mid,t){if(!edit){toast('Activá edición');return}const c=C();pushH();c.temasOcultos=c.temasOcultos||[];const k=mid+'|'+t,i=c.temasOcultos.indexOf(k);i>=0?c.temasOcultos.splice(i,1):c.temasOcultos.push(k);save();render();toast(i>=0?'Visible para los padres (publicá para actualizar)':'Oculto para los padres (publicá para actualizar)')}
+function tgOcultoCirc(id){if(!edit){toast('Activá edición');return}const c=C();pushH();c.circOcultos=c.circOcultos||[];const i=c.circOcultos.indexOf(id);i>=0?c.circOcultos.splice(i,1):c.circOcultos.push(id);save();render();toast(i>=0?'Visible para los padres (publicá para actualizar)':'Oculto para los padres (publicá para actualizar)')}
+function fotVisible(o,c,mid){Object.keys(o).forEach(t=>{if(temaOculto(c,mid,t))delete o[t]});return o}
 function vEval(c){
  const conFecha=true;
  const usaFot=esCursoIAE(c);
@@ -467,7 +475,7 @@ function vEval(c){
   if(temas.length){
    const dosNotas=esLaminas3ro(c,m);
    h+='<div class="card wrap"><table><thead><tr><th>Alumno</th>';
-   temas.forEach(t=>{const evs=m.evaluaciones.filter(e=>e.tema===t);if(dosNotas&&evs.length){const e=evs[0];h+=`<th class=grp><div class=rot>No entregó · ${esc(t)}</div></th><th><div class=rot>${esc(laminaNotaLabel(e,1))}</div></th><th><div class=rot>${esc(laminaNotaLabel(e,2))}</div></th>`}else{if(usaFot)h+=fotHeader(t);evs.forEach(e=>h+=`<th><div class=rot>${esc(t)} · ${esc(e.tipo||'')}</div></th>`)}h+=`<th class=grp><div class=rot>Mejor ${esc(t)}</div></th>`});
+   temas.forEach(t=>{const evs=m.evaluaciones.filter(e=>e.tema===t);if(dosNotas&&evs.length){const e=evs[0];h+=`<th class=grp><div class=rot>No entregó · ${esc(t)}</div></th><th><div class=rot>${esc(laminaNotaLabel(e,1))}</div></th><th><div class=rot>${esc(laminaNotaLabel(e,2))}</div></th>`}else{if(usaFot)h+=fotHeader(t);evs.forEach(e=>h+=`<th><div class=rot>${esc(t)} · ${esc(e.tipo||'')}</div></th>`)}h+=`<th class=grp data-t="${esc(t)}"><div class=rot>Mejor ${esc(t)}</div>${ojoTema(c,t)}</th>`});
    h+='</tr></thead><tbody>';
    (c.alumnos||[]).forEach(s=>{
     h+=`<tr><td>${esc(s.nombre)}</td>`;
@@ -507,7 +515,7 @@ function vEval(c){
   if(usaFot)h+=fotHeader(t);
   const evs=c.evaluaciones.filter(e=>e.tema===t);
   evs.forEach(e=>h+=`<th><div class=rot>${esc(evalColLabel(c,e))}</div>${edit?`<a href="#" onclick="delEval('${e.id}');return false" title="Quitar" style="color:var(--no);text-decoration:none;font-size:10px">✕</a>`:''}</th>`);
-  h+=`<th class=grp><div class=rot>Mejor ${esc(t)}</div></th>`;
+  h+=`<th class=grp data-t="${esc(t)}"><div class=rot>Mejor ${esc(t)}</div>${ojoTema(c,t)}</th>`;
  });
  h+='</tr></thead><tbody>';
  (c.alumnos||[]).forEach(s=>{
@@ -916,7 +924,7 @@ async function pubSeal(k,o){const iv=crypto.getRandomValues(new Uint8Array(12)),
 function pubPayload(c,s){
  let p=0,a=0,t=0;const last=[];
  Object.keys(c.asistencia||{}).sort().forEach(d=>{if((c.diasSinClase||{})[d])return;const v=((c.asistencia||{})[d]||{})[s.id];if(v){v==='P'?p++:v==='A'?a++:t++;last.push([d,v])}});
- const fot=fotPayload(c,s.id,c.evaluaciones||[]);
+ const fot=fotVisible(fotPayload(c,s.id,c.evaluaciones||[]),c,'');
  let materias;
  if(c.materias&&c.materias.length){
   materias=c.materias.map(m=>{
@@ -925,15 +933,15 @@ function pubPayload(c,s){
    const cie={};(m.cierres||[]).forEach(k=>{const v=(c.cierres||{})[s.id]?.[m.id+'_'+k];if(v!=null&&v!=='')cie[k]=v});
    const final=cierreFinalMateria(c,s.id,m),notaCierre=cierreNotaCuartoPeriodo({'2do':cie['2do'],'4to':cie['4to']});
    const cierreResumen=cierreCuartoPeriodoCurso(c)&&Object.keys(cie).length?{'1er':cie['1er']??'—','2do':cie['2do']??'—','3er':cie['3er']??cie['3ro']??'—','4to':cie['4to']??'—',nota:notaCierre??'—',DIC:cie.DIC??cie.dic??'—',FEB:cie.FEB??cie.feb??'—',Final:final.prom??'—',Estado:final.estado}:null;
-   return {id:m.id,nombre:m.nombre,notas,practicas:prac,cierres:cie,cierreResumen,rec:temasPendMateria(c,s.id,m),fot:fotPayload(c,s.id,m.evaluaciones||[])};
+   return {id:m.id,nombre:m.nombre,notas:notas.filter(x=>!temaOculto(c,m.id,x[2])),practicas:prac,cierres:cie,cierreResumen,rec:temasPendMateria(c,s.id,m).filter(t=>!temaOculto(c,m.id,t)),fot:fotVisible(fotPayload(c,s.id,m.evaluaciones||[]),c,m.id)};
   });
  }else{
-  const gr=(c.evaluaciones||[]).map(e=>[evLabel(c,e),notaDe(((c.notas||{})[s.id]||{})[e.id]),e.tema]).filter(x=>x[1]!==undefined&&x[1]!=='');
+  const gr=(c.evaluaciones||[]).map(e=>[evLabel(c,e),notaDe(((c.notas||{})[s.id]||{})[e.id]),e.tema]).filter(x=>x[1]!==undefined&&x[1]!==''&&!temaOculto(c,'',x[2]));
   const conCirc=usaCirc(c);
-  const circ=conCirc?catArr().map(x=>{const id='c'+String(x.nro).padStart(2,'0');return[x.nro+' — '+x.nombre,circHechos(c,s.id).includes(id)]}):[];
+  const circ=conCirc?catArr().filter(x=>!circOculto(c,'c'+String(x.nro).padStart(2,'0'))).map(x=>{const id='c'+String(x.nro).padStart(2,'0');return[x.nro+' — '+x.nombre,circHechos(c,s.id).includes(id)]}):[];
   const cie=(c.cierres||{})[s.id]||{},final=cierreFinal(c,s.id),notaCierre=cierreNotaCuartoPeriodo(cie);
   const cierreResumen=cierreCuartoPeriodoCurso(c)&&Object.values(cie).some(v=>v!=null&&v!=='')?{'1er':cie['1er']??'—','2do':cie['2do']??'—','3er':cie['3er']??cie['3ro']??'—','4to':cie['4to']??'—',nota:notaCierre??'—',DIC:cie.DIC??cie.dic??'—',FEB:cie.FEB??cie.feb??'—',Final:final.prom??'—',Estado:final.estado}:null;
-  materias=[{id:'unica',nombre:c.materia||'Materia',notas:gr,practicas:[],cierres:cie,cierreResumen,circuitos:circ,rec:temasPend(c,s.id),fot}];
+  materias=[{id:'unica',nombre:c.materia||'Materia',notas:gr,practicas:[],cierres:cie,cierreResumen,circuitos:circ,rec:temasPend(c,s.id).filter(t=>!temaOculto(c,'',t)),fot}];
  }
  return{n:s.nombre,c:c.nombre,m:c.materia||'',u:td(),p,a,t,last:last.slice(-12).reverse(),materias,obs:obsPublic(c,s.id),um:APROB};
 }
