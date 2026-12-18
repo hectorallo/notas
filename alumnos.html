@@ -61,7 +61,7 @@ async function dec2(k,e){const ek=await crypto.subtle.importKey('raw',await h2(k
 async function sha1(s){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',E.encode(s)))).slice(0,20)}
 async function dec1(code,e){const b=await crypto.subtle.importKey('raw',E.encode(code),'PBKDF2',false,['deriveKey']);const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(e.s),iterations:100000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(e.i)},k,ub(e.c))))}
 
-let META=null,SNAP=null;
+let META=null,SNAP=null,UM=6;
 async function cargar(){
  try{const r=await fetch('datos-padres.json',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();META=j;SNAP=j.snap||j}catch(e){META=null;SNAP=null}
 }
@@ -94,12 +94,13 @@ async function ver(){
  finally{b.disabled=false}
 }
 const isN=v=>/^\d+([.,]\d+)?$/.test(String(v).trim()),nv=v=>parseFloat(String(v).replace(',','.'));
-function nota(v){if(isN(v))return`<b class="${nv(v)<6?'no':''}">${esc(v)}</b>`;const u=String(v).toUpperCase();
+function nota(v){if(isN(v))return`<b class="${nv(v)<UM?'no':''}">${esc(v)}</b>`;const u=String(v).toUpperCase();
  if(u==='TEA')return'<span class="pill ok">TEA</span>';if(u==='TEP')return'<span class="pill wa">TEP</span>';
  if(u==='A')return'<span class=muted>Ausente</span>';if(u==='X')return'<span class=ok>✔</span>';return`<b>${esc(v)}</b>`}
 function recLegacy(p){const g={};(p.gr||[]).forEach(x=>{const t=String(x[0]).split(' · ')[0];(g[t]=g[t]||[]).push(x[1])});
- return Object.keys(g).filter(t=>{const n=g[t].filter(isN).map(nv);return n.length&&Math.max(...n)<6})}
+ return Object.keys(g).filter(t=>{const n=g[t].filter(isN).map(nv);return n.length&&Math.max(...n)<UM})}
 function mostrar(p){
+ UM=p.um||6;
  const circ=p.circ||[];
  const hechos=circ.filter(x=>x[1]).length;
  const total=circ.length;
