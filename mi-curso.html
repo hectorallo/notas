@@ -620,9 +620,11 @@ function nqQR(q,alt){return`<svg viewBox="${q.vb}" width="120" height="120" role
 function nqImprimir(){const c=D.cursos[+$('#nqC').value],ids=new Set([...document.querySelectorAll('.nqk:checked')].map(k=>k.dataset.id)),al=(c.alumnos||[]).filter(s=>ids.has(s.id));if(!al.length){toast('Elegí al menos un alumno');return}const anio=new Date().getFullYear();const nota=s=>`<div class=n><div class=e>SEGUIMIENTO DEL ALUMNO · ${esc(c.nombre||'')} · ${anio}</div><div class=nm>${esc(s.nombre)}</div><div class=t>Escaneá tu QR e ingresá tu código. Es personal.</div><div class=cr><span class=l>CÓDIGO</span><span class=cd>${esc(fc(s.codigo))}</span></div><div class=qs><div class=q><b>FAMILIAS</b>${nqQR(QR_FAM,'QR para las familias')}<span>Asistencia y notas</span></div><div class=q><b>ALUMNO/A</b>${nqQR(QR_ALU,'QR para el alumno')}<span>Tu avance en circuitos</span></div></div></div>`;let pags='';for(let i=0;i<al.length;i+=6)pags+=`<div class=p>${al.slice(i,i+6).map(nota).join('')}</div>`;const css='@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:#14181e}.p{width:210mm;height:297mm;padding:9.5mm;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:3.2mm;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}.n{min-width:0;min-height:0;overflow:hidden;border:1.5px dashed #6b7280;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}.e{font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#2a62d9}.nm{font-size:24px;font-weight:700;line-height:1.1;margin:6px 0}.t{font-size:12px;line-height:1.4;color:#3d434d}.cr{display:flex;align-items:center;gap:10px}.l{font-size:11px;font-weight:700;letter-spacing:1.4px;color:#3d434d}.cd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:2px;border:2px solid #14181e;padding:4px 12px;line-height:1.1}.qs{display:flex;justify-content:center;gap:14px}.q{width:150px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.q b{font-size:12px;letter-spacing:1.4px}.q span{font-size:12px;line-height:1.3;color:#3d434d}svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}';const old=document.getElementById('nqF');if(old)old.remove();const f=document.createElement('iframe');f.id='nqF';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';f.srcdoc='<!doctype html><meta charset=utf-8><title>Notas con QR - '+esc(c.nombre||'')+'</title><style>'+css+'</style><body>'+pags;f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('No se pudo abrir la impresión')}},300)};document.body.appendChild(f);closeModal()}
 
 // Exportar curso a Excel (archivo del año, para guardar en Drive)
-function abrirExcelCurso(){const cs=D.cursos||[];if(!cs.length){toast('No hay cursos');return}$('#modalBox').innerHTML=`<h2>📊 Guardar curso en Excel</h2><p class=muted>Genera un archivo .xlsx por curso con alumnos, asistencia, evaluaciones, circuitos, cierres y observaciones. Ideal para guardarlo en Drive al terminar el año, por si alguien rinde más adelante.</p><label>Curso<br><select id=xlC><option value="todos">Todos los cursos (un archivo por curso)</option>${cs.map((c,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(c.nombre||c.id)}</option>`).join('')}</select></label><div class=row style="margin-top:12px"><button onclick="exportarExcel()">Descargar Excel</button><button class=ghost onclick="closeModal()">Cancelar</button></div><p class=muted style="margin-top:10px">Los códigos de acceso de las familias van en la hoja “Alumnos”: guardá el archivo en un lugar privado.</p>`;$('#modal').classList.add('on')}
-function exportarExcel(){const v=$('#xlC').value;closeModal();ensureXLSX(()=>{const idx=v==='todos'?D.cursos.map((_,i)=>i):[+v];idx.forEach((i,k)=>setTimeout(()=>{try{excelDeCurso(D.cursos[i])}catch(e){console.error(e);toast('No se pudo generar el Excel de '+(D.cursos[i].nombre||''))}},k*900));toast('Generando Excel…')})}
-function excelDeCurso(c){
+function abrirExcelCurso(){const cs=D.cursos||[];if(!cs.length){toast('No hay cursos');return}$('#modalBox').innerHTML=`<h2>📊 Guardar curso en Excel</h2><p class=muted>Genera un archivo .xlsx por curso con el mismo formato de tus planillas: hoja Asistencia (con fechas, P/A/T y porcentajes) y hoja de Notas (temas, fotocopias, recuperatorios y cierres), más Circuitos y Observaciones. Ideal para guardarlo en Drive al terminar el año, por si alguien rinde más adelante.</p><label>Curso<br><select id=xlC><option value="todos">Todos los cursos (un archivo por curso)</option>${cs.map((c,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(c.nombre||c.id)}</option>`).join('')}</select></label><div class=row style="margin-top:12px"><button onclick="exportarExcel()">Descargar Excel</button><button class=ghost onclick="closeModal()">Cancelar</button></div>`;$('#modal').classList.add('on')}
+function exportarExcel(){const v=$('#xlC').value;closeModal();const idx=v==='todos'?D.cursos.map((_,i)=>i):[+v];toast('Generando Excel…');
+ const bajar=async(c)=>{const r=await excelDeCurso(c),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=r.nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Excel descargado: '+r.nom)};
+ ensureExcelJS(()=>{idx.forEach((i,k)=>setTimeout(()=>{bajar(D.cursos[i]).catch(e=>{console.error(e);toast('No se pudo generar el Excel de '+(D.cursos[i].nombre||''))})},k*900))},()=>ensureXLSX(()=>{toast('Sin el generador con formato: se baja la versión simple');idx.forEach((i,k)=>setTimeout(()=>excelDeCursoBasico(D.cursos[i]),k*900))}))}
+function excelDeCursoBasico(c){
  const wb=XLSX.utils.book_new(),al=(c.alumnos||[]),ids=al.map(s=>s.id);
  const add=(nombre,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=(w||[]).map(x=>({wch:x}));ws['!freeze']={xSplit:1,ySplit:1};XLSX.utils.book_append_sheet(wb,ws,nombre.slice(0,31))};
  const num=v=>{if(v==null||v==='')return'';const n=parseFloat(String(v).replace(',','.'));return /^\d+([.,]\d+)?$/.test(String(v).trim())&&!isNaN(n)?n:String(v)};
@@ -663,6 +665,96 @@ function excelDeCurso(c){
  const nom=String((c.nombre||'curso')+((c.materia&&!String(c.nombre||'').includes(c.materia))?' '+c.materia:'')).replace(/[^\p{L}\p{N} °ºª._-]/gu,'').replace(/\s+/g,' ').trim();
  XLSX.writeFile(wb,nom+' '+hoy.slice(0,4)+'.xlsx');
  toast('Excel descargado: '+nom);
+}
+
+// Exportar curso a Excel con el formato de las planillas originales (asistencia + notas)
+function ensureExcelJS(ok,fail){if(window.ExcelJS)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=ok;s.onerror=fail;document.head.appendChild(s)}
+function xlCol(n){let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
+async function excelDeCurso(c){
+ const wb=new ExcelJS.Workbook(),al=c.alumnos||[],anio=c.anio||new Date().getFullYear();
+ const F={name:'Calibri',size:10},thin={style:'thin',color:{argb:'FF000000'}},thick={style:'thick',color:{argb:'FF000000'}};
+ const BT={top:thin,left:thin,bottom:thin,right:thin};
+ const fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+ const put=(ws,r,cc,v,o)=>{o=o||{};const x=ws.getCell(r,cc);if(v!==undefined&&v!==null&&v!=='')x.value=v;x.font=Object.assign({},F,o.font||{});x.alignment={horizontal:o.h||'center',vertical:'middle',textRotation:o.rot||0,wrapText:!!o.wrap};if(o.fill)x.fill=fill(o.fill);if(o.nf)x.numFmt=o.nf;x.border=o.border||BT;return x};
+ const merge=(ws,r1,c1,r2,c2)=>{if(r1===r2&&c1===c2)return;ws.mergeCells(r1,c1,r2,c2)};
+ const num=v=>{v=notaDe(v);if(v==null||v==='')return null;const s=String(v).trim();return /^\d+([.,]\d+)?$/.test(s)?parseFloat(s.replace(',','.')):s};
+ const cf=(ws,ref,rules)=>ws.addConditionalFormatting({ref,rules:rules.map(([op,f,bg,fg])=>({type:'cellIs',operator:op,formulae:[f],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:bg}},font:fg?{color:{argb:fg}}:undefined}}))});
+ const gradeCF=(ws,ref)=>{const tl=ref.split(':')[0],st=(bg,fg)=>({fill:{type:'pattern',pattern:'solid',bgColor:{argb:bg}},font:fg?{color:{argb:fg}}:undefined});ws.addConditionalFormatting({ref,rules:[{type:'expression',formulae:[`AND(ISNUMBER(${tl}),${tl}>=7)`],style:st('FFB7E1CD')},{type:'expression',formulae:[`AND(ISNUMBER(${tl}),${tl}<7)`],style:st('FFF4CCCC','FFCC0000')},{type:'expression',formulae:[`${tl}="A"`],style:st('FFF1C232')},{type:'expression',formulae:[`${tl}="TEA"`],style:st('FF6AA84F')},{type:'expression',formulae:[`${tl}="TED"`],style:st('FFFF0000')},{type:'expression',formulae:[`${tl}="TEP"`],style:st('FFF6B26B')}]})};
+ const titulo=(c.nombre||'')+(c.materia&&!String(c.nombre||'').includes(c.materia)?' '+c.materia:'');
+ // ---------- Asistencia ----------
+ const fechas=Object.keys(c.asistencia||{}).sort(),sc=c.diasSinClase||{},nF=fechas.length,wa=wb.addWorksheet('Asistencia',{views:[{state:'frozen',xSplit:2,ySplit:3}]});
+ wa.getColumn(1).width=3.4;wa.getColumn(2).width=27.5;
+ put(wa,1,2,c.nombre||'',{fill:'FFA2C4C9',h:'left'});put(wa,1,3,'Asistencia',{font:{b:true}});merge(wa,1,3,1,Math.max(3,2+nF));
+ put(wa,2,2,'Fecha');put(wa,3,2,'Nombre',{fill:'FFFFE599'});
+ const dias=['dom','lun','mar','mié','jue','vie','sáb'];
+ fechas.forEach((f,i)=>{const col=3+i,d=new Date(Date.UTC(+f.slice(0,4),+f.slice(5,7)-1,+f.slice(8,10)));wa.getColumn(col).width=4.6;
+  put(wa,2,col,d,{nf:'d/m',fill:sc[f]?'FFB7B7B7':undefined});put(wa,3,col,dias[d.getUTCDay()],{fill:sc[f]?'FFB7B7B7':undefined})});
+ const cP=3+nF+1,cA=cP+1,cT=cP+2,cPct=cP+3;wa.getColumn(cP-1).width=2;
+ [['Presentes',cP],['Ausentes',cA],['Tarde',cT],['% de presentes',cPct]].forEach(([t,cc])=>{put(wa,1,cc,t,{font:{b:true},wrap:true,fill:'FFFFE599'});merge(wa,1,cc,3,cc);wa.getColumn(cc).width=cc===cPct?9:7.5});
+ const last=xlCol(2+Math.max(nF,1)),r0=4,rN=3+al.length;
+ al.forEach((s,i)=>{const r=r0+i;put(wa,r,1,i+1,{h:'right'});put(wa,r,2,s.nombre,{h:'left'});let p=0,a=0,t=0;
+  fechas.forEach((f,k)=>{const v=sc[f]?'':(((c.asistencia[f]||{})[s.id])||'');if(v==='P')p++;else if(v==='A')a++;else if(v==='T')t++;put(wa,r,3+k,v||null,{fill:sc[f]?'FFB7B7B7':undefined})});
+  const rg=`C${r}:${last}${r}`;put(wa,r,cP,{formula:`COUNTIF(${rg},"P")`,result:p});put(wa,r,cA,{formula:`COUNTIF(${rg},"A")`,result:a});put(wa,r,cT,{formula:`COUNTIF(${rg},"T")`,result:t});
+  const L=xlCol(cP),M=xlCol(cA),N=xlCol(cT);put(wa,r,cPct,{formula:`IFERROR((${L}${r}+${N}${r})/(${L}${r}+${M}${r}+${N}${r}),"")`,result:(p+a+t)?(p+t)/(p+a+t):''},{nf:'0%',font:{b:true}})});
+ [['Presentes','P'],['Ausentes','A'],['Tarde','T']].forEach(([t,k],j)=>{const r=rN+1+j;put(wa,r,2,t,{h:'left'});fechas.forEach((f,i)=>{const col=xlCol(3+i);let n=0;al.forEach(s=>{if(!sc[f]&&((c.asistencia[f]||{})[s.id])===k)n++});put(wa,r,3+i,{formula:`COUNTIF(${col}${r0}:${col}${rN},"${k}")`,result:n})})});
+ fechas.forEach((f,i)=>{if(sc[f])put(wa,rN+4,3+i,'feriado',{rot:90,font:{sz:8}})});
+ if(nF&&al.length){wa.dataValidations.add(`C${r0}:${last}${rN}`,{type:'list',allowBlank:true,formulae:['"P,A,T"']});
+  cf(wa,`C${r0}:${last}${rN}`,[['equal','"P"','FFB7E1CD'],['equal','"A"','FFF4CCCC'],['equal','"T"','FFFFF2CC']]);
+  cf(wa,`${xlCol(cPct)}${r0}:${xlCol(cPct)}${rN}`,[['greaterThanOrEqual','0.75','FFB7E1CD'],['lessThan','0.75','FFFF0000']])}
+ const pctRef=r=>`Asistencia!${xlCol(cPct)}${r}`,pctVal=i=>{let p=0,a=0,t=0;fechas.forEach(f=>{if(sc[f])return;const v=((c.asistencia[f]||{})[al[i].id])||'';v==='P'?p++:v==='A'?a++:v==='T'&&t++});return(p+a+t)?(p+t)/(p+a+t):''};
+ const cierreKeys=Array.isArray(c.cierreCols)&&c.cierreCols.length?c.cierreCols:['1er','2do','3ro','4to','nota','DIC','FEB'];
+ const cierreHead=k=>({'1er':'1er','2do':'2do','3ro':'3ro','4to':'4to','nota':'Nota','NOTA':'Nota','DIC':'Dic','FEB':'Feb'}[k]||k);
+ // ---------- Notas ----------
+ const bloqueCierres=(ws,col0,getVal,rowsStart,keys)=>{keys.forEach((k,i)=>{put(ws,4,col0+i,cierreHead(k),{fill:'FFFFE599'});ws.getColumn(col0+i).width=6.5});
+  put(ws,4,col0+keys.length,'%',{fill:'FFFFE599'});ws.getColumn(col0+keys.length).width=6.5;
+  put(ws,2,col0,'notas',{font:{b:true}});merge(ws,2,col0,2,col0+keys.length);
+  al.forEach((s,i)=>{const r=rowsStart+i;keys.forEach((k,j)=>put(ws,r,col0+j,getVal(s,k)));put(ws,r,col0+keys.length,{formula:pctRef(r0+i),result:pctVal(i)},{nf:'0%'})});
+  cf(ws,`${xlCol(col0+keys.length)}5:${xlCol(col0+keys.length)}${4+al.length}`,[['lessThanOrEqual','0.75','FFFF0000']]);
+  gradeCF(ws,`${xlCol(col0)}5:${xlCol(col0+keys.length-1)}${4+al.length}`)};
+ const baseNotas=(ws,col1)=>{ws.views=[{state:'frozen',xSplit:2,ySplit:4}];ws.getColumn(1).width=3.4;ws.getColumn(2).width=27.5;put(ws,4,1,'Nombre',{fill:'FFFFE599'});merge(ws,4,1,4,2);
+  al.forEach((s,i)=>{put(ws,5+i,1,i+1,{h:'right'});put(ws,5+i,2,s.nombre,{h:'left'})})};
+ const hechoCierre=m=>(s,k)=>num((((c.cierres||{})[s.id])||{})[(m?m.id+'_':'')+k]);
+ if(c.materias&&c.materias.length){
+  c.materias.forEach(m=>{
+   const ws=wb.addWorksheet(('Notas '+String(m.id||m.nombre).toUpperCase()).slice(0,31));baseNotas(ws,3);
+   put(ws,1,4,m.nombre,{font:{b:true},h:'left'});merge(ws,1,4,1,9);
+   const dos=esLaminas3ro(c,m);let col=3;const grid=[];
+   (m.evaluaciones||[]).forEach(e=>{const w=dos?2:1;put(ws,2,col,dos?e.tipo||'':e.tema,{font:{b:true}});merge(ws,2,col,2,col+w-1);put(ws,3,col,dos?e.tema:(e.tipo||''),{border:Object.assign({},BT,{bottom:thick})});merge(ws,3,col,3,col+w-1);
+    for(let k=0;k<w;k++){ws.getColumn(col+k).width=5;put(ws,4,col+k,dos?k+1:'',{fill:'FFFFE599'});const id=k?e.id+'_nota2':e.id;al.forEach((s,i)=>put(ws,5+i,col+k,num((((c.notas||{})[s.id])||{})[id])))}
+    col+=w});
+   if(col>3)gradeCF(ws,`C5:${xlCol(col-1)}${4+al.length}`);
+   col++;const keys=m.cierres||cierreKeys;bloqueCierres(ws,col,hechoCierre(m),5,keys);
+   (m.practicas||[]).forEach(p=>{const wp=wb.addWorksheet(String(p.nombre||'practica').slice(0,31));wp.views=[{state:'frozen',xSplit:2,ySplit:2}];wp.getColumn(1).width=3.4;wp.getColumn(2).width=27.5;put(wp,1,1,'Nombre',{fill:'FFFFE599'});merge(wp,1,1,2,2);
+    for(let k=1;k<=p.partes;k++){wp.getColumn(2+k).width=4.5;put(wp,2,2+k,k,{fill:'FFFFE599'})}
+    const he=s=>((c.practicasHechas||{})[s.id])||[];al.forEach((s,i)=>{put(wp,3+i,1,i+1,{h:'right'});put(wp,3+i,2,s.nombre,{h:'left'});for(let k=1;k<=p.partes;k++)put(wp,3+i,2+k,he(s).includes(p.id+'_'+k)?'X':null)})})
+  });
+ }else{
+  const ws=wb.addWorksheet('Notas');baseNotas(ws,3);
+  put(ws,1,2,c.docente||'',{h:'left'});put(ws,1,3,(c.materia||'')+'  —  '+(c.nombre||'')+'  '+anio,{font:{b:true}});merge(ws,1,3,1,12);
+  const evs=c.evaluaciones||[],temas=[...new Set(evs.map(e=>e.tema))],iae=esCursoIAE(c);let col=3;
+  if(iae){
+   const slot=e=>{const t=String(e.tipo||'');return /final/i.test(t)?4:/recup/i.test(t)?3:2};
+   temas.forEach(t=>{const es=evs.filter(e=>e.tema===t);put(ws,3,col,t,{border:Object.assign({},BT,{bottom:thick})});merge(ws,3,col,3,col+3);
+    for(let k=0;k<4;k++){ws.getColumn(col+k).width=4.4;put(ws,4,col+k,(col-3)+k+1,{fill:'FFFFE599'})}
+    al.forEach((s,i)=>{const r=5+i,n=fotCont(c,s.id,t);put(ws,r,col,n?'x'.repeat(n):null);for(let k=1;k<4;k++)put(ws,r,col+k,null);
+     es.forEach(e=>{ws.getCell(r,col+slot(e)-1).value=num((((c.notas||{})[s.id])||{})[e.id])})});
+    col+=4});
+  }else{
+   temas.forEach(t=>{const es=evs.filter(e=>e.tema===t);put(ws,3,col,t,{border:Object.assign({},BT,{bottom:thick})});merge(ws,3,col,3,col+es.length-1);
+    es.forEach((e,k)=>{ws.getColumn(col+k).width=9;put(ws,4,col+k,(tipoTxt(c,e)||'Evaluación'),{fill:'FFFFE599',wrap:true});al.forEach((s,i)=>put(ws,5+i,col+k,num((((c.notas||{})[s.id])||{})[e.id])))});col+=es.length})}
+  put(ws,2,3,'Temas evaluados',{font:{b:true}});if(col>3){merge(ws,2,3,2,Math.max(3,col-1));gradeCF(ws,`C5:${xlCol(col-1)}${4+al.length}`)}
+  col++;bloqueCierres(ws,col,hechoCierre(null),5,cierreKeys);
+  if(usaCirc(c)){const cats=catArr(),wc=wb.addWorksheet('Circuitos');wc.views=[{state:'frozen',xSplit:2,ySplit:3}];wc.getColumn(1).width=3.4;wc.getColumn(2).width=27.5;put(wc,3,1,'Nombre',{fill:'FFFFE599'});merge(wc,3,1,3,2);
+   put(wc,1,3,'Circuitos',{font:{b:true}});merge(wc,1,3,1,Math.max(3,2+cats.length));
+   cats.forEach((x,j)=>{wc.getColumn(3+j).width=4.5;put(wc,2,3+j,x.nombre,{rot:90,font:{sz:8},wrap:true});put(wc,3,3+j,x.nro,{fill:'FFFFE599'})});wc.getRow(2).height=110;
+   al.forEach((s,i)=>{const he=new Set(circHechos(c,s.id));put(wc,4+i,1,i+1,{h:'right'});put(wc,4+i,2,s.nombre,{h:'left'});cats.forEach((x,j)=>put(wc,4+i,3+j,he.has('c'+String(x.nro).padStart(2,'0'))?'X':null))})}
+ }
+ // ---------- Observaciones ----------
+ const O=[];al.forEach(s=>obsDe(c,s.id).slice().reverse().forEach(o=>O.push([s.nombre,o.f||'',o.t||'',o.v===false?'No':'Sí'])));
+ if(O.length){const wo=wb.addWorksheet('Observaciones',{views:[{state:'frozen',ySplit:1}]});[30,12,80,12].forEach((w,i)=>wo.getColumn(i+1).width=w);['Alumno','Fecha','Observación','Visible para familias'].forEach((h,i)=>put(wo,1,i+1,h,{fill:'FFFFE599',font:{b:true}}));O.forEach((r,i)=>r.forEach((v,j)=>put(wo,2+i,j+1,v,{h:j===2?'left':'center',wrap:j===2})))}
+ const nom=String(c.nombre||'curso').replace(/[^\p{L}\p{N} °ºª._-]/gu,'').replace(/\s+/g,' ').trim()+' '+anio+'.xlsx';
+ const buf=await wb.xlsx.writeBuffer();
+ return{nom,buf};
 }
 
 // Padres (códigos)
