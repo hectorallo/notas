@@ -348,7 +348,7 @@ function render(){
   let h=`<header><h1>🎓 Mi curso</h1><div class=row>
    ${D.cursos.length?`<select onchange="cur=+this.value;if(!puedeEditarCurso())edit=false;render()">${D.cursos.map((x,i)=>`<option value=${i} ${i==cur?'selected':''}>${esc(x.nombre)} (${x.anio})</option>`).join('')}</select>`:''}
    <button class=ghost onclick="toggleEdit()" ${puedeEditarCurso()?'':'disabled'}>${edit?'✏️ Editando':(SUPABASE_MODE&&!puedeEditarCurso()?'🔒 Solo lectura':'🔒 Ver')}</button>
-   ${SUPABASE_MODE?`<span class=chip>${esc(sbUser.email||'Sesión Google')}</span><button class=ghost onclick="salirSupabase()">Salir</button>`:`<button class=ghost onclick="openNube()" title="Nube">${nubeOK()?'☁️ '+(nubeEstado||'Conectada'):'☁️ Nube'}</button>`}
+   ${SUPABASE_MODE?`${esAdmin()?`<button class=ghost onclick="openNube()" title="Nube para padres">${nubeOK()?'☁️ '+(nubeEstado||'Conectada'):'☁️ Nube'}</button>`:''}<span class=chip>${esc(sbUser.email||'Sesión Google')}</span><button class=ghost onclick="salirSupabase()">Salir</button>`:`<button class=ghost onclick="openNube()" title="Nube">${nubeOK()?'☁️ '+(nubeEstado||'Conectada'):'☁️ Nube'}</button>`}
    ${SUPABASE_MODE&&esAdmin()?'<button class=ghost onclick="adminAccesos()">👥 Accesos</button>':''}
    <div class=menuWrap style="position:relative">
     <button id=menuBtn onclick="abrirMenu(event)" title="Menú">⚙️</button>
