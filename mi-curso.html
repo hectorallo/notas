@@ -355,6 +355,7 @@ function render(){
     <div id=menu>
      <div class=sec>Datos</div>
      <button onclick="closeMenu();abrirNotasQR()">🖨 Notas con QR</button>
+     <button onclick="closeMenu();abrirExcelCurso()">📊 Guardar curso en Excel</button>
      <button onclick="closeMenu();expJSON()">⬇ Exportar JSON</button>
      ${!SUPABASE_MODE||puedeEditarCurso()?'<button onclick="closeMenu();openImportXlsx()">📥 Importar Excel</button>':''}
      ${SUPABASE_MODE&&esAdmin()?'<button onclick="closeMenu();abrirImportacionSupabase()">📂 Importar cursos a la nube</button>':(!SUPABASE_MODE?'<button onclick="closeMenu();openImportJSON()">📂 Cargar JSON</button>':'')}
@@ -617,6 +618,52 @@ function nqLista(){const c=D.cursos[+$('#nqC').value];$('#nqL').innerHTML=(c.alu
 function nqMarcar(v){document.querySelectorAll('.nqk').forEach(k=>k.checked=v)}
 function nqQR(q,alt){return`<svg viewBox="${q.vb}" width="120" height="120" role="img" aria-label="${alt}" shape-rendering="crispEdges" style="display:block;border:1px solid #14181e"><rect x="-2" y="-2" width="40" height="40" fill="#fff"/><path d="${q.d}"/></svg>`}
 function nqImprimir(){const c=D.cursos[+$('#nqC').value],ids=new Set([...document.querySelectorAll('.nqk:checked')].map(k=>k.dataset.id)),al=(c.alumnos||[]).filter(s=>ids.has(s.id));if(!al.length){toast('Elegí al menos un alumno');return}const anio=new Date().getFullYear();const nota=s=>`<div class=n><div class=e>SEGUIMIENTO DEL ALUMNO · ${esc(c.nombre||'')} · ${anio}</div><div class=nm>${esc(s.nombre)}</div><div class=t>Escaneá tu QR e ingresá tu código. Es personal.</div><div class=cr><span class=l>CÓDIGO</span><span class=cd>${esc(fc(s.codigo))}</span></div><div class=qs><div class=q><b>FAMILIAS</b>${nqQR(QR_FAM,'QR para las familias')}<span>Asistencia y notas</span></div><div class=q><b>ALUMNO/A</b>${nqQR(QR_ALU,'QR para el alumno')}<span>Tu avance en circuitos</span></div></div></div>`;let pags='';for(let i=0;i<al.length;i+=6)pags+=`<div class=p>${al.slice(i,i+6).map(nota).join('')}</div>`;const css='@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:#14181e}.p{width:210mm;height:297mm;padding:9.5mm;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:3.2mm;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}.n{min-width:0;min-height:0;overflow:hidden;border:1.5px dashed #6b7280;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}.e{font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#2a62d9}.nm{font-size:24px;font-weight:700;line-height:1.1;margin:6px 0}.t{font-size:12px;line-height:1.4;color:#3d434d}.cr{display:flex;align-items:center;gap:10px}.l{font-size:11px;font-weight:700;letter-spacing:1.4px;color:#3d434d}.cd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:2px;border:2px solid #14181e;padding:4px 12px;line-height:1.1}.qs{display:flex;justify-content:center;gap:14px}.q{width:150px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.q b{font-size:12px;letter-spacing:1.4px}.q span{font-size:12px;line-height:1.3;color:#3d434d}svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}';const old=document.getElementById('nqF');if(old)old.remove();const f=document.createElement('iframe');f.id='nqF';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';f.srcdoc='<!doctype html><meta charset=utf-8><title>Notas con QR - '+esc(c.nombre||'')+'</title><style>'+css+'</style><body>'+pags;f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('No se pudo abrir la impresión')}},300)};document.body.appendChild(f);closeModal()}
+
+// Exportar curso a Excel (archivo del año, para guardar en Drive)
+function abrirExcelCurso(){const cs=D.cursos||[];if(!cs.length){toast('No hay cursos');return}$('#modalBox').innerHTML=`<h2>📊 Guardar curso en Excel</h2><p class=muted>Genera un archivo .xlsx por curso con alumnos, asistencia, evaluaciones, circuitos, cierres y observaciones. Ideal para guardarlo en Drive al terminar el año, por si alguien rinde más adelante.</p><label>Curso<br><select id=xlC><option value="todos">Todos los cursos (un archivo por curso)</option>${cs.map((c,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(c.nombre||c.id)}</option>`).join('')}</select></label><div class=row style="margin-top:12px"><button onclick="exportarExcel()">Descargar Excel</button><button class=ghost onclick="closeModal()">Cancelar</button></div><p class=muted style="margin-top:10px">Los códigos de acceso de las familias van en la hoja “Alumnos”: guardá el archivo en un lugar privado.</p>`;$('#modal').classList.add('on')}
+function exportarExcel(){const v=$('#xlC').value;closeModal();ensureXLSX(()=>{const idx=v==='todos'?D.cursos.map((_,i)=>i):[+v];idx.forEach((i,k)=>setTimeout(()=>{try{excelDeCurso(D.cursos[i])}catch(e){console.error(e);toast('No se pudo generar el Excel de '+(D.cursos[i].nombre||''))}},k*900));toast('Generando Excel…')})}
+function excelDeCurso(c){
+ const wb=XLSX.utils.book_new(),al=(c.alumnos||[]),ids=al.map(s=>s.id);
+ const add=(nombre,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=(w||[]).map(x=>({wch:x}));ws['!freeze']={xSplit:1,ySplit:1};XLSX.utils.book_append_sheet(wb,ws,nombre.slice(0,31))};
+ const num=v=>{if(v==null||v==='')return'';const n=parseFloat(String(v).replace(',','.'));return /^\d+([.,]\d+)?$/.test(String(v).trim())&&!isNaN(n)?n:String(v)};
+ const hoy=td();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Curso',c.nombre||''],['Materia',c.materia||''],['Exportado el',hoy],['Alumnos',al.length],['Nota mínima para aprobar durante el año',7],['En el período de diciembre se aprueba con',4],[''],['Hojas','Alumnos · Asistencia · Evaluaciones · Evaluaciones (fechas) · Circuitos · Cierres · Observaciones'],['Nota','Archivo generado por la app Mi curso. Las celdas vacías significan sin dato cargado.']]),'Resumen');
+ // Alumnos
+ const A=[['Apellido y nombre','Código de acceso','Alta','Baja','Clases','Presentes','Ausentes','Tardes','% asistencia']];
+ al.forEach(s=>{const st=statsAsist(c,s);A.push([s.nombre,fc(s.codigo||''),s.alta||'',s.baja||'',st.n,st.p,st.a,st.t,st.pc==null?'':st.pc/100])});
+ add('Alumnos',A,[32,14,12,12,8,10,9,8,12]);
+ // percent format
+ const wsA=wb.Sheets['Alumnos'];for(let r=1;r<A.length;r++){const cell=wsA[XLSX.utils.encode_cell({r,c:8})];if(cell&&typeof cell.v==='number')cell.z='0%'}
+ // Asistencia
+ const fechas=Object.keys(c.asistencia||{}).sort(),sc=c.diasSinClase||{};
+ const AS=[['Alumno',...fechas.map(f=>sc[f]?f+' (sin clase)':f)]];
+ al.forEach(s=>AS.push([s.nombre,...fechas.map(f=>sc[f]?'—':((c.asistencia[f]||{})[s.id]||''))]));
+ add('Asistencia',AS,[32,...fechas.map(()=>12)]);
+ // Evaluaciones
+ const evs=[];
+ if(c.materias&&c.materias.length)c.materias.forEach(m=>(m.evaluaciones||[]).forEach(e=>evs.push({e,m:m.nombre,l:m.nombre+' · '+evLabel(c,e)})));
+ else(c.evaluaciones||[]).forEach(e=>evs.push({e,m:'',l:evLabel(c,e)}));
+ const cols=[],colsF=[];
+ evs.forEach(x=>{cols.push({h:x.l,id:x.e.id});if(al.some(s=>((c.notas||{})[s.id]||{})[x.e.id+'_nota2']!==undefined))cols.push({h:x.l+' · Nota 2',id:x.e.id+'_nota2'})});
+ const E=[['Alumno',...cols.map(x=>x.h)]],EF=[['Alumno',...cols.map(x=>x.h)]];
+ al.forEach(s=>{const n=(c.notas||{})[s.id]||{};E.push([s.nombre,...cols.map(x=>num(notaDe(n[x.id])))]);EF.push([s.nombre,...cols.map(x=>{const o=n[x.id];return o&&typeof o==='object'&&o.f?o.f:''})])});
+ if(esCursoIAE(c)){const temas=[...new Set(evs.map(x=>x.e.tema))];temas.forEach(t=>{E[0].push('Fotocopias · '+t);al.forEach((s,i)=>E[i+1].push(fotCont(c,s.id,t)||''))})}
+ add('Evaluaciones',E,[32,...E[0].slice(1).map(()=>18)]);add('Evaluaciones (fechas)',EF,[32,...EF[0].slice(1).map(()=>18)]);
+ // Circuitos
+ if(usaCirc(c)){const cats=catArr(),C=[['Alumno',...cats.map(x=>x.nro+' — '+x.nombre),'Hechos','Total']];al.forEach(s=>{const he=new Set(circHechos(c,s.id));C.push([s.nombre,...cats.map(x=>he.has('c'+String(x.nro).padStart(2,'0'))?'X':''),cats.filter(x=>he.has('c'+String(x.nro).padStart(2,'0'))).length,cats.length])});add('Circuitos',C,[32,...cats.map(()=>16),8,8])}
+ // Cierres
+ const keys=[];al.forEach(s=>Object.keys((c.cierres||{})[s.id]||{}).forEach(k=>{if(!keys.includes(k))keys.push(k)}));
+ if(keys.length){const CI=[['Alumno',...keys,'Promedio final','Estado']];al.forEach(s=>{const ci=(c.cierres||{})[s.id]||{};let f={};try{f=(c.materias&&c.materias.length)?{}:cierreFinal(c,s.id)||{}}catch(e){}CI.push([s.nombre,...keys.map(k=>num(ci[k])),f.prom??'',f.estado??''])});add('Cierres',CI,[32,...keys.map(()=>12),14,14])}
+ // Prácticas
+ const pr=[];(c.materias||[]).forEach(m=>(m.practicas||[]).forEach(p=>pr.push({m:m.nombre,p})));
+ if(pr.length){const P=[['Alumno',...pr.map(x=>x.m+' · '+x.p.nombre+' (partes hechas)')]];al.forEach(s=>{const he=(c.practicasHechas||{})[s.id]||[];P.push([s.nombre,...pr.map(x=>[...Array(x.p.partes)].filter((_,i)=>he.includes(x.p.id+'_'+(i+1))).length+'/'+x.p.partes)])});add('Prácticas',P,[32,...pr.map(()=>24)])}
+ // Observaciones
+ const O=[['Alumno','Fecha','Observación','Visible para familias']];al.forEach(s=>obsDe(c,s.id).slice().reverse().forEach(o=>O.push([s.nombre,o.f||'',o.t||'',o.v===false?'No':'Sí'])));
+ if(O.length>1)add('Observaciones',O,[32,12,70,12]);
+ const nom=String((c.nombre||'curso')+((c.materia&&!String(c.nombre||'').includes(c.materia))?' '+c.materia:'')).replace(/[^\p{L}\p{N} °ºª._-]/gu,'').replace(/\s+/g,' ').trim();
+ XLSX.writeFile(wb,nom+' '+hoy.slice(0,4)+'.xlsx');
+ toast('Excel descargado: '+nom);
+}
 
 // Padres (códigos)
 function vPad(c){return `<div class=card><b>Padres</b><p class=muted>Compartí el código con cada familia. Para actualizar lo que ven, usá “Publicar para padres”.</p></div><div class=card><div class=row style="justify-content:space-between;margin-bottom:6px"><b>Códigos de ${esc(c.nombre)}</b><button class=mini onclick="abrirNotasQR()">🖨 Imprimir notas con QR</button></div>${(c.alumnos||[]).map(s=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--bd)"><span>${esc(s.nombre)}</span><span class="chip">${fc(s.codigo)}</span></div>`).join('')}</div>`}
