@@ -68,7 +68,7 @@ async function cargar(){
 function inicio(){
  let sv='';try{sv=localStorage.getItem('pcod')||''}catch(e){}
  $('#app').innerHTML=`<h1>🔧 Mi seguimiento</h1>
- <p class=muted>Ingresá tu clave personal para consultar tus evaluaciones y el avance de tus prácticas.</p>
+ <p class=muted>Ingresá tu clave personal para consultar tu asistencia, tus evaluaciones y el avance de tus prácticas.</p>
  <div class=card><div class=row>
   <input id=cd value="${esc(sv)}" placeholder="TU CLAVE" maxlength=9 autocomplete=off autocapitalize=characters spellcheck=false style="flex:1;min-width:150px">
   <button id=vb onclick="ver()">Ver</button></div><p id=msg role=status></p></div>
@@ -123,6 +123,17 @@ function evaluacionesHtml(p){
  if(!out)return'';
  return`<h2 style="margin:16px 2px 8px">📝 Mis evaluaciones</h2><p class="muted" style="margin:0 2px 10px">Se aprueba con ${UM} o más. Si hay recuperatorio, cuenta la mejor nota del tema.</p>${out}`;
 }
+function asistenciaHtml(p){
+ if(typeof p.p!=='number')return'';
+ const tot=p.p+p.a+p.t,pc=tot?Math.round((p.p+p.t)/tot*100):null,last=p.last||[];
+ return`<h2 style="margin:16px 2px 8px">📅 Mi asistencia</h2><div class=card>${pc===null?'<p class=muted style="margin:0">Todavía no hay clases registradas.</p>':`<div class=grid style="grid-template-columns:repeat(4,1fr)">
+  <div><div class="big ${pc<75?'no':pc<85?'':'ok'}" style="${pc>=75&&pc<85?'color:var(--wa)':''}">${pc}%</div><div class=muted>asistencia</div></div>
+  <div><div class=big>${p.p}</div><div class=muted>presentes</div></div>
+  <div><div class="big ${p.a?'no':''}">${p.a}</div><div class=muted>ausentes</div></div>
+  <div><div class=big>${p.t}</div><div class=muted>tardes</div></div></div>
+  ${pc<75?'<div class=alert>⚠ Tu asistencia está por debajo del 75 %. Conviene hablar con el docente.</div>':''}
+  ${last.length?`<div class=chips>${last.slice().reverse().map(x=>`<span class="chip ${x[1]}"><b>${esc(x[1])}</b><i>${fd(x[0])}</i></span>`).join('')}</div><p class=note>Últimas clases (P presente · A ausente · T tarde)</p>`:''}`}</div>`;
+}
 function mostrar(p){
  UM=p.um||6;
  const m0=(p.materias||[]).find(x=>Array.isArray(x.circuitos))||{};
@@ -136,10 +147,11 @@ function mostrar(p){
    <h1 style="font-size:25px;margin:2px 0 4px">${esc(p.n)}</h1>
    <div class="muted">${esc(p.c)}${p.m?' · '+esc(p.m):''}</div>
  </div>`;
- const ev=evaluacionesHtml(p);
+ const ev=evaluacionesHtml(p),asi=asistenciaHtml(p);
+ h+=asi;
  if(ev)h+=ev;
  if(!total){
-   if(!ev)h+=`<div class="card"><h2>Todavía no hay información cargada</h2><p class="muted">Consultá con tu docente cuándo estará disponible.</p></div>`;
+   if(!ev&&!asi)h+=`<div class="card"><h2>Todavía no hay información cargada</h2><p class="muted">Consultá con tu docente cuándo estará disponible.</p></div>`;
  }else{
    h+=`<h2 style="margin:16px 2px 8px">🔧 Mis circuitos</h2><div class="card">
      <div class="muted">MI AVANCE GENERAL</div>
