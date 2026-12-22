@@ -185,6 +185,7 @@ const cierreFinalCuartoPeriodo=cc=>{
  return{prom:null,estado:'Sin datos'};
 }
 
+const finalSpan=f=>`<span class="num ${f.estado==='Aprobado'?'okk':f.estado==='A recuperar'?'bad':'aus'}" style="display:inline-block;min-width:32px;padding:3px 8px;border-radius:6px">${f.prom!=null?f.prom:(f.estado==='Aprobado'?'✓':f.estado==='A recuperar'?'✗':'—')}</span>`;
 function cierreFinal(c,id){
  try{
   const cc=(c&&c.cierres&&c.cierres[id])||{};
@@ -570,7 +571,7 @@ function vCie(c){
    h+=`<tr><td>${esc(s.nombre)}</td>`;
    cols.forEach(k=>{const v=cc[m.id+'_'+k]??'';h+=`<td><input class="num ${gclsC(v,k)}" value="${esc(v)}" ${edit?'':'readonly'} onchange="setCM('${s.id}','${m.id}','${k}',this)"></td>`});
    const f=cierreFinalMateria(c,s.id,m);
-   h+=`<td class=grp><b id="cf-${s.id}-${m.id}">${f.prom??'—'}</b></td><td class=grp id="ce-${s.id}-${m.id}">${chipE(f.estado)}</td>`;
+   h+=`<td class=grp><b id="cf-${s.id}-${m.id}">${finalSpan(f)}</b></td><td class=grp id="ce-${s.id}-${m.id}">${chipE(f.estado)}</td>`;
    h+='</tr>';
   });
   h+='</tbody></table></div>';return h;
@@ -581,11 +582,11 @@ function vCie(c){
  h+='<div class="card wrap"><table><thead><tr><th>Alumno</th>';
  cols.forEach(k=>h+=`<th><div class=rot>${esc(k)}</div></th>`);
  h+='<th class=grp><div class=rot>Final</div></th><th class=grp>Estado</th></tr></thead><tbody>';
- (c.alumnos||[]).forEach(s=>{const cc=c.cierres[s.id]||{};h+=`<tr><td>${esc(s.nombre)}</td>`;cols.forEach(k=>{if(cierreCuartoPeriodoCurso(c)&&k==='nota'){const nota=cierreNotaCuartoPeriodo(cc);h+=`<td class=grp id="cn-${s.id}"><span class="num ${nota==null?'aus':nota<UM_ANIO?'bad':'okk'}" style="display:inline-block;min-width:32px;padding:3px 8px;border-radius:6px">${nota??'—'}</span></td>`;return}const v=cc[k]??'';h+=`<td><input class="num ${gclsC(v,k)}" value="${esc(v)}" ${edit?'':'readonly'} onchange="setC('${s.id}','${k}',this)"></td>`});const f=cierreFinal(c,s.id);const promTxt=f.prom!=null?f.prom:'—';h+=`<td class=grp><b id="cf-${s.id}">${promTxt}</b></td><td class=grp id="ce-${s.id}">${chipE(f.estado)}</td></tr>`});
+ (c.alumnos||[]).forEach(s=>{const cc=c.cierres[s.id]||{};h+=`<tr><td>${esc(s.nombre)}</td>`;cols.forEach(k=>{if(cierreCuartoPeriodoCurso(c)&&k==='nota'){const nota=cierreNotaCuartoPeriodo(cc);h+=`<td class=grp id="cn-${s.id}"><span class="num ${nota==null?'aus':nota<UM_ANIO?'bad':'okk'}" style="display:inline-block;min-width:32px;padding:3px 8px;border-radius:6px">${nota??'—'}</span></td>`;return}const v=cc[k]??'';h+=`<td><input class="num ${gclsC(v,k)}" value="${esc(v)}" ${edit?'':'readonly'} onchange="setC('${s.id}','${k}',this)"></td>`});const f=cierreFinal(c,s.id);const promTxt=f.prom!=null?f.prom:'—';h+=`<td class=grp><b id="cf-${s.id}">${finalSpan(f)}</b></td><td class=grp id="ce-${s.id}">${chipE(f.estado)}</td></tr>`});
  h+='</tbody></table></div>';return h;
 }
-function setC(id,k,el){if(!edit){toast('Activá edición');return}pushH();const c=C();c.cierres=c.cierres||{};c.cierres[id]=c.cierres[id]||{};const v=String(el.value).trim();el.value=v;if(v==='')delete c.cierres[id][k];else c.cierres[id][k]=v;el.className='num '+gclsC(v,k);const f=cierreFinal(c,id),a=document.getElementById('cf-'+id),b=document.getElementById('ce-'+id),n=document.getElementById('cn-'+id);if(a)a.textContent=f.prom!=null?f.prom:'—';if(b)b.innerHTML=chipE(f.estado);if(n){const nn=cierreNotaCuartoPeriodo(c.cierres[id]);n.innerHTML=`<span class="num ${nn==null?'aus':nn<UM_ANIO?'bad':'okk'}" style="display:inline-block;min-width:32px;padding:3px 8px;border-radius:6px">${nn??'—'}</span>`}save()}
-function setCM(id,mid,k,el){if(!edit){toast('Activá edición');return}pushH();const c=C();c.cierres=c.cierres||{};c.cierres[id]=c.cierres[id]||{};const key=mid+'_'+k;const v=String(el.value).trim();el.value=v;if(v==='')delete c.cierres[id][key];else c.cierres[id][key]=v;el.className='num '+gclsC(v,k);const m=(c.materias||[]).find(x=>x.id===mid);const f=cierreFinalMateria(c,id,m),a=document.getElementById('cf-'+id+'-'+mid),b=document.getElementById('ce-'+id+'-'+mid);if(a)a.textContent=f.prom!=null?f.prom:'—';if(b)b.innerHTML=chipE(f.estado);save()}
+function setC(id,k,el){if(!edit){toast('Activá edición');return}pushH();const c=C();c.cierres=c.cierres||{};c.cierres[id]=c.cierres[id]||{};const v=String(el.value).trim();el.value=v;if(v==='')delete c.cierres[id][k];else c.cierres[id][k]=v;el.className='num '+gclsC(v,k);const f=cierreFinal(c,id),a=document.getElementById('cf-'+id),b=document.getElementById('ce-'+id),n=document.getElementById('cn-'+id);if(a)a.innerHTML=finalSpan(f);if(b)b.innerHTML=chipE(f.estado);if(n){const nn=cierreNotaCuartoPeriodo(c.cierres[id]);n.innerHTML=`<span class="num ${nn==null?'aus':nn<UM_ANIO?'bad':'okk'}" style="display:inline-block;min-width:32px;padding:3px 8px;border-radius:6px">${nn??'—'}</span>`}save()}
+function setCM(id,mid,k,el){if(!edit){toast('Activá edición');return}pushH();const c=C();c.cierres=c.cierres||{};c.cierres[id]=c.cierres[id]||{};const key=mid+'_'+k;const v=String(el.value).trim();el.value=v;if(v==='')delete c.cierres[id][key];else c.cierres[id][key]=v;el.className='num '+gclsC(v,k);const m=(c.materias||[]).find(x=>x.id===mid);const f=cierreFinalMateria(c,id,m),a=document.getElementById('cf-'+id+'-'+mid),b=document.getElementById('ce-'+id+'-'+mid);if(a)a.innerHTML=finalSpan(f);if(b)b.innerHTML=chipE(f.estado);save()}
 
 // Alumnos
 function vAlum(c){
